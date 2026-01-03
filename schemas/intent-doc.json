@@ -1,0 +1,137 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://icr-plugin.dev/schema/intent-doc.json",
+  "title": "ICR Intent Document Schema",
+  "description": "Schema for structured intent documents that surface AI interpretation before action",
+  "type": "object",
+  "required": ["task", "whoWhat", "boundaries", "ifUncertain", "reversibility", "alternatives", "confidenceBreakdown"],
+  "properties": {
+    "task": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "1-3 sentence description of what the AI will do"
+    },
+    "whoWhat": {
+      "type": "object",
+      "properties": {
+        "affected": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Who or what will be affected by this action"
+        },
+        "excluded": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Who or what is explicitly NOT affected"
+        }
+      },
+      "required": ["affected", "excluded"]
+    },
+    "boundaries": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1,
+      "description": "List of 'Will not...' constraint statements"
+    },
+    "ifUncertain": {
+      "type": "string",
+      "description": "What the AI will do if it encounters uncertainty"
+    },
+    "reversibility": {
+      "type": "object",
+      "properties": {
+        "canUndo": {
+          "type": ["boolean", "string"],
+          "description": "true, false, or 'partial'"
+        },
+        "method": {
+          "type": ["string", "null"],
+          "description": "How to undo if possible"
+        },
+        "effort": {
+          "type": "string",
+          "enum": ["trivial", "moderate", "significant", "impossible"],
+          "description": "Effort required to reverse"
+        }
+      },
+      "required": ["canUndo", "effort"]
+    },
+    "alternatives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "interpretation": {
+            "type": "string",
+            "description": "Alternative interpretation of user request"
+          },
+          "outcome": {
+            "type": "string",
+            "description": "What would happen with this interpretation"
+          },
+          "whyNotChosen": {
+            "type": "string",
+            "description": "Why this interpretation was rejected"
+          }
+        },
+        "required": ["interpretation", "outcome", "whyNotChosen"]
+      },
+      "description": "Other valid interpretations that were considered and rejected"
+    },
+    "confidenceBreakdown": {
+      "type": "object",
+      "properties": {
+        "overall": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Overall confidence score (0.0-1.0)"
+        },
+        "components": {
+          "type": "object",
+          "properties": {
+            "ambiguityAnalysis": {
+              "$ref": "#/definitions/confidenceComponent"
+            },
+            "intentToActionDistance": {
+              "$ref": "#/definitions/confidenceComponent"
+            },
+            "historicalPatterns": {
+              "$ref": "#/definitions/confidenceComponent"
+            },
+            "uncertaintyMarkers": {
+              "$ref": "#/definitions/confidenceComponent"
+            }
+          },
+          "required": ["ambiguityAnalysis", "intentToActionDistance", "historicalPatterns", "uncertaintyMarkers"]
+        }
+      },
+      "required": ["overall", "components"]
+    }
+  },
+  "definitions": {
+    "confidenceComponent": {
+      "type": "object",
+      "properties": {
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Component score (0.0-1.0)"
+        },
+        "weight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Weight applied to this component"
+        },
+        "reason": {
+          "type": "string",
+          "description": "Explanation for this score"
+        }
+      },
+      "required": ["score", "reason"]
+    }
+  }
+}

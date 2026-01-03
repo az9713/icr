@@ -1,0 +1,137 @@
+{
+  "$schema": "../schemas/config.json",
+  "version": "1.0.0",
+
+  "enabled": true,
+
+  "severity": {
+    "mode": "hybrid",
+    "staticRules": {
+      "Read": "LOW",
+      "Glob": "LOW",
+      "Grep": "LOW",
+      "Ls": "LOW",
+      "Write": "MEDIUM",
+      "Edit": "MEDIUM",
+      "Bash": "HIGH",
+      "Delete": "CRITICAL",
+      "NotebookEdit": "MEDIUM",
+      "TodoWrite": "LOW",
+      "WebFetch": "LOW",
+      "WebSearch": "LOW",
+      "Task": "MEDIUM",
+      "AskUserQuestion": "LOW",
+      "KillShell": "HIGH",
+      "EnterPlanMode": "LOW",
+      "ExitPlanMode": "LOW"
+    },
+    "toolMetadataInference": true,
+    "userRules": []
+  },
+
+  "confidence": {
+    "weights": {
+      "ambiguityAnalysis": 0.30,
+      "intentToActionDistance": 0.25,
+      "historicalPatterns": 0.20,
+      "uncertaintyMarkers": 0.25
+    },
+    "historicalWindowSize": 50
+  },
+
+  "thresholds": {
+    "LOW": {
+      "autoApprove": 0.50,
+      "aiReview": 0.30,
+      "humanReview": 0.00
+    },
+    "MEDIUM": {
+      "autoApprove": 0.70,
+      "aiReview": 0.50,
+      "humanReview": 0.30
+    },
+    "HIGH": {
+      "autoApprove": 0.90,
+      "aiReview": 0.70,
+      "humanReview": 0.50
+    },
+    "CRITICAL": {
+      "autoApprove": 1.01,
+      "aiReview": 0.90,
+      "humanReview": 0.00
+    }
+  },
+
+  "reviewer": {
+    "aiReviewerMode": "self-critique",
+    "customReviewerPrompt": null,
+    "customReviewerModel": null,
+    "reviewerTimeout": 30000
+  },
+
+  "timeout": {
+    "policy": "persist",
+    "persistReminderInterval": 60000,
+    "abortAfter": null,
+    "autoApproveAfter": null
+  },
+
+  "bypass": {
+    "perActionEnabled": true,
+    "sessionTrustModeEnabled": true,
+    "trustModeExcludesCritical": true
+  },
+
+  "feedback": {
+    "mode": "minimal",
+    "includeStructuredReason": false,
+    "includeDiff": false,
+    "includeGuidance": false
+  },
+
+  "hooks": {
+    "preToolUse": {
+      "enabled": true,
+      "excludeTools": ["Read", "Glob", "Grep", "Ls"],
+      "includeTools": []
+    },
+    "permissionRequest": {
+      "enabled": true
+    },
+    "subagentStop": {
+      "enabled": true
+    }
+  },
+
+  "receipts": {
+    "directory": ".claude/icr/receipts",
+    "format": "json",
+    "includeTimingMetadata": true,
+    "includeSessionContext": true,
+    "includeToolContext": true,
+    "retentionDays": 90,
+    "maxReceiptsPerSession": 10000,
+    "rotationPolicy": "daily"
+  },
+
+  "statusLine": {
+    "enabled": true,
+    "verbosity": "count",
+    "customFormat": null
+  },
+
+  "checkpoints": {
+    "enabled": true,
+    "createOnHighSeverity": true,
+    "createOnCritical": true,
+    "createOnMedium": false,
+    "linkToReceipts": true,
+    "suggestRevert": true
+  },
+
+  "errorHandling": {
+    "mode": "graceful-degradation",
+    "fallbackChain": ["ai-reviewer", "self-critique", "human-prompt"],
+    "failSafeForCritical": true
+  }
+}

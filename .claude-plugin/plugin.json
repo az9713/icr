@@ -1,0 +1,110 @@
+{
+  "$schema": "https://code.claude.com/schemas/plugin.json",
+  "name": "icr",
+  "version": "1.0.0",
+  "description": "Intent-Check-Receipt: A safety layer for AI agent operations that surfaces interpretation before action and maintains comprehensive audit trails",
+  "author": "ICR Plugin",
+  "license": "MIT",
+  "homepage": "https://github.com/icr-plugin/icr",
+  "keywords": [
+    "intent",
+    "safety",
+    "audit",
+    "verification",
+    "agent"
+  ],
+  "claude-code": {
+    "minVersion": "1.0.0"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/pre-tool-check.sh"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/permission-check.sh"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/subagent-check.sh"
+          }
+        ]
+      }
+    ]
+  },
+  "commands": [
+    {
+      "name": "icr:receipts",
+      "file": "commands/receipts.md",
+      "description": "View ICR receipt history and audit trail"
+    },
+    {
+      "name": "icr:config",
+      "file": "commands/config.md",
+      "description": "View or edit ICR configuration"
+    },
+    {
+      "name": "icr:check",
+      "file": "commands/check.md",
+      "description": "Manually trigger intent check on next action"
+    },
+    {
+      "name": "icr:trust",
+      "file": "commands/trust.md",
+      "description": "Enable or disable ICR trust mode"
+    },
+    {
+      "name": "icr:audit",
+      "file": "commands/audit.md",
+      "description": "Analyze ICR receipts for patterns and insights"
+    },
+    {
+      "name": "icr:export",
+      "file": "commands/export.md",
+      "description": "Export receipts to file for external analysis"
+    },
+    {
+      "name": "icr:stats",
+      "file": "commands/stats.md",
+      "description": "Show session statistics"
+    },
+    {
+      "name": "icr:debug",
+      "file": "commands/debug.md",
+      "description": "Show confidence calculation breakdown"
+    },
+    {
+      "name": "icr:simulate",
+      "file": "commands/simulate.md",
+      "description": "Dry-run intent check without executing"
+    }
+  ],
+  "skills": [
+    {
+      "name": "intent-analysis",
+      "file": "skills/intent-analysis/SKILL.md",
+      "description": "Analyze and generate intent documents for tool calls"
+    }
+  ],
+  "configuration": {
+    "defaults": "config/defaults.json",
+    "schema": "schemas/config.json"
+  }
+}

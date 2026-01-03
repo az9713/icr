@@ -1,0 +1,312 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://icr-plugin.dev/schema/receipt.json",
+  "title": "ICR Receipt Schema",
+  "description": "Schema for Intent-Check-Receipt audit trail entries",
+  "type": "object",
+  "required": ["id", "sequence", "timing", "session", "tool", "classification", "intent", "decision", "execution", "metadata"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique identifier for this receipt"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Sequential number within session"
+    },
+    "timing": {
+      "type": "object",
+      "properties": {
+        "created": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the receipt was created"
+        },
+        "checkStarted": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "intentGenerated": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "confidenceCalculated": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "decisionMade": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "userPromptShown": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "userResponded": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "checkCompleted": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "executionStarted": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "executionCompleted": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "receiptWritten": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "durations": {
+          "type": "object",
+          "properties": {
+            "intentGenerationMs": { "type": "integer" },
+            "confidenceCalculationMs": { "type": "integer" },
+            "decisionMs": { "type": "integer" },
+            "userResponseMs": { "type": ["integer", "null"] },
+            "executionMs": { "type": ["integer", "null"] },
+            "totalCheckMs": { "type": "integer" }
+          }
+        }
+      },
+      "required": ["created", "checkStarted", "checkCompleted", "receiptWritten"]
+    },
+    "session": {
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "description": "Claude Code session identifier"
+        },
+        "conversationTurn": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parentReceiptId": {
+          "type": ["string", "null"],
+          "description": "If this action was triggered by another, link to parent"
+        },
+        "trustModeEnabled": {
+          "type": "boolean"
+        },
+        "trustModeEnabledAt": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        }
+      },
+      "required": ["sessionId", "conversationTurn", "trustModeEnabled"]
+    },
+    "tool": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Tool name being called"
+        },
+        "argsHash": {
+          "type": "string",
+          "description": "SHA256 hash of arguments for deduplication"
+        },
+        "argsPreview": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Truncated preview of arguments"
+        },
+        "argsFull": {
+          "type": "object",
+          "description": "Full tool arguments"
+        },
+        "affectedFiles": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Files that will be affected"
+        },
+        "affectedFilesCount": {
+          "type": ["integer", "null"]
+        },
+        "affectedFilesSize": {
+          "type": ["string", "null"]
+        },
+        "externalEndpoints": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "External URLs/endpoints being accessed"
+        },
+        "mcpServer": {
+          "type": ["string", "null"],
+          "description": "MCP server name if this is an MCP tool"
+        }
+      },
+      "required": ["name", "argsHash", "argsPreview", "argsFull"]
+    },
+    "classification": {
+      "type": "object",
+      "properties": {
+        "severity": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+        },
+        "classifiedBy": {
+          "type": "string",
+          "enum": ["staticRule", "userRule", "metadata", "default"],
+          "description": "Which classification layer determined severity"
+        },
+        "reason": {
+          "type": "string",
+          "description": "Explanation of why this severity was assigned"
+        },
+        "ruleIndex": {
+          "type": ["integer", "null"],
+          "description": "Index of user rule if classifiedBy is userRule"
+        },
+        "dimensions": {
+          "type": "object",
+          "properties": {
+            "reversibility": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4,
+              "description": "0=fully reversible, 4=irreversible"
+            },
+            "scope": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4,
+              "description": "0=single file, 4=system-wide"
+            },
+            "externalReach": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4,
+              "description": "0=local only, 4=external APIs"
+            },
+            "dataSensitivity": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4,
+              "description": "0=non-sensitive, 4=secrets/credentials"
+            }
+          }
+        }
+      },
+      "required": ["severity", "classifiedBy", "reason"]
+    },
+    "intent": {
+      "$ref": "intent-doc.json"
+    },
+    "decision": {
+      "type": "object",
+      "properties": {
+        "route": {
+          "type": "string",
+          "enum": ["AUTO_APPROVE", "AUTO_APPROVE_TRUST_MODE", "AI_REVIEW", "HUMAN_REVIEW"],
+          "description": "Decision route taken"
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why this route was selected"
+        },
+        "thresholdsUsed": {
+          "type": "object",
+          "properties": {
+            "autoApprove": { "type": "number" },
+            "aiReview": { "type": "number" },
+            "humanReview": { "type": "number" }
+          }
+        },
+        "aiReviewResult": {
+          "type": ["object", "null"],
+          "properties": {
+            "decision": {
+              "type": "string",
+              "enum": ["APPROVE", "ESCALATE", "BLOCK"]
+            },
+            "reasoning": { "type": "string" },
+            "concerns": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "durationMs": { "type": "integer" }
+          }
+        },
+        "humanResponse": {
+          "type": ["string", "null"],
+          "enum": ["PROCEED", "ABORT", "EDIT", "BYPASS", null]
+        },
+        "humanResponseTime": {
+          "type": ["integer", "null"],
+          "description": "Time in ms for human to respond"
+        },
+        "bypassed": {
+          "type": "boolean",
+          "description": "True if user chose to bypass check"
+        },
+        "editedIntent": {
+          "type": ["object", "null"],
+          "description": "Modified intent if user edited before proceeding"
+        }
+      },
+      "required": ["route", "reason", "bypassed"]
+    },
+    "execution": {
+      "type": "object",
+      "properties": {
+        "proceeded": {
+          "type": "boolean",
+          "description": "Whether the action was allowed to proceed"
+        },
+        "outcome": {
+          "type": ["string", "null"],
+          "enum": ["SUCCESS", "ERROR", "TIMEOUT", null]
+        },
+        "error": {
+          "type": ["string", "null"],
+          "description": "Error message if execution failed"
+        },
+        "checkpointId": {
+          "type": ["string", "null"],
+          "description": "Checkpoint created before this action"
+        },
+        "checkpointLabel": {
+          "type": ["string", "null"]
+        }
+      },
+      "required": ["proceeded"]
+    },
+    "feedback": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["minimal", "normal", "detailed"]
+        },
+        "sentToClaude": {
+          "type": "object",
+          "description": "What feedback was sent to Claude"
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "icrVersion": {
+          "type": "string"
+        },
+        "configVersion": {
+          "type": "string"
+        },
+        "claudeCodeVersion": {
+          "type": ["string", "null"]
+        }
+      },
+      "required": ["icrVersion", "configVersion"]
+    }
+  }
+}

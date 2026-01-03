@@ -1,0 +1,384 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://icr-plugin.dev/schema/config.json",
+  "title": "ICR Configuration Schema",
+  "description": "Configuration schema for the Intent-Check-Receipt plugin",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Configuration schema version"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Master switch to enable/disable the ICR plugin"
+    },
+    "severity": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["static", "inferred", "hybrid"],
+          "default": "hybrid",
+          "description": "How severity is determined"
+        },
+        "staticRules": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+          },
+          "description": "Explicit mapping of tool names to severity levels"
+        },
+        "toolMetadataInference": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable automatic severity inference from tool properties"
+        },
+        "userRules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pattern": {
+                "type": "string",
+                "description": "Regex matching tool name"
+              },
+              "condition": {
+                "type": "string",
+                "description": "Optional JS expression against tool args"
+              },
+              "severity": {
+                "type": "string",
+                "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+              },
+              "reason": {
+                "type": "string",
+                "description": "Documentation for this rule"
+              }
+            },
+            "required": ["pattern", "severity"]
+          },
+          "description": "User-defined rules that override static and inferred"
+        }
+      }
+    },
+    "confidence": {
+      "type": "object",
+      "properties": {
+        "weights": {
+          "type": "object",
+          "properties": {
+            "ambiguityAnalysis": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Weight for ambiguity analysis (how many valid interpretations)"
+            },
+            "intentToActionDistance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Weight for semantic gap between user words and tool call"
+            },
+            "historicalPatterns": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Weight for similarity to past approved patterns"
+            },
+            "uncertaintyMarkers": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Weight for linguistic signals of uncertainty"
+            }
+          },
+          "description": "Weights for each confidence component (must sum to 1.0)"
+        },
+        "historicalWindowSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "default": 50,
+          "description": "Number of recent receipts to consider for pattern matching"
+        }
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "properties": {
+        "LOW": { "$ref": "#/definitions/thresholdConfig" },
+        "MEDIUM": { "$ref": "#/definitions/thresholdConfig" },
+        "HIGH": { "$ref": "#/definitions/thresholdConfig" },
+        "CRITICAL": { "$ref": "#/definitions/thresholdConfig" }
+      },
+      "description": "Confidence thresholds per severity level"
+    },
+    "reviewer": {
+      "type": "object",
+      "properties": {
+        "aiReviewerMode": {
+          "type": "string",
+          "enum": ["self-critique", "separate-prompt", "custom"],
+          "default": "self-critique",
+          "description": "How AI reviewer validates interpretations"
+        },
+        "customReviewerPrompt": {
+          "type": ["string", "null"],
+          "description": "Custom prompt for AI reviewer (when mode is custom)"
+        },
+        "customReviewerModel": {
+          "type": ["string", "null"],
+          "description": "Custom model for AI reviewer"
+        },
+        "reviewerTimeout": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 300000,
+          "default": 30000,
+          "description": "Timeout for AI reviewer in milliseconds"
+        }
+      }
+    },
+    "timeout": {
+      "type": "object",
+      "properties": {
+        "policy": {
+          "type": "string",
+          "enum": ["persist", "abort", "auto-approve"],
+          "default": "persist",
+          "description": "What to do when waiting for user response"
+        },
+        "persistReminderInterval": {
+          "type": "integer",
+          "minimum": 10000,
+          "description": "How often to remind user of pending check (ms)"
+        },
+        "abortAfter": {
+          "type": ["integer", "null"],
+          "description": "Auto-abort after this many ms (null = never)"
+        },
+        "autoApproveAfter": {
+          "type": ["integer", "null"],
+          "description": "Auto-approve after this many ms (null = never)"
+        }
+      }
+    },
+    "bypass": {
+      "type": "object",
+      "properties": {
+        "perActionEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Allow per-action bypass option"
+        },
+        "sessionTrustModeEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Allow session-level trust mode"
+        },
+        "trustModeExcludesCritical": {
+          "type": "boolean",
+          "default": true,
+          "description": "CRITICAL actions still require human review in trust mode"
+        }
+      }
+    },
+    "feedback": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["minimal", "normal", "detailed"],
+          "default": "minimal",
+          "description": "Level of feedback to Claude after check"
+        },
+        "includeStructuredReason": {
+          "type": "boolean",
+          "default": false
+        },
+        "includeDiff": {
+          "type": "boolean",
+          "default": false
+        },
+        "includeGuidance": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "hooks": {
+      "type": "object",
+      "properties": {
+        "preToolUse": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "excludeTools": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "Tools to skip checking (read-only by default)"
+            },
+            "includeTools": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "If non-empty, ONLY these tools are checked"
+            }
+          }
+        },
+        "permissionRequest": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true }
+          }
+        },
+        "subagentStop": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true }
+          }
+        }
+      }
+    },
+    "receipts": {
+      "type": "object",
+      "properties": {
+        "directory": {
+          "type": "string",
+          "default": ".claude/icr/receipts",
+          "description": "Directory for receipt storage"
+        },
+        "format": {
+          "type": "string",
+          "enum": ["json"],
+          "default": "json"
+        },
+        "includeTimingMetadata": {
+          "type": "boolean",
+          "default": true
+        },
+        "includeSessionContext": {
+          "type": "boolean",
+          "default": true
+        },
+        "includeToolContext": {
+          "type": "boolean",
+          "default": true
+        },
+        "retentionDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365,
+          "default": 90
+        },
+        "maxReceiptsPerSession": {
+          "type": "integer",
+          "minimum": 100,
+          "default": 10000
+        },
+        "rotationPolicy": {
+          "type": "string",
+          "enum": ["daily", "hourly", "size", "count"],
+          "default": "daily"
+        }
+      }
+    },
+    "statusLine": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "verbosity": {
+          "type": "string",
+          "enum": ["count", "last-action", "detailed"],
+          "default": "count"
+        },
+        "customFormat": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "checkpoints": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "createOnHighSeverity": {
+          "type": "boolean",
+          "default": true
+        },
+        "createOnCritical": {
+          "type": "boolean",
+          "default": true
+        },
+        "createOnMedium": {
+          "type": "boolean",
+          "default": false
+        },
+        "linkToReceipts": {
+          "type": "boolean",
+          "default": true
+        },
+        "suggestRevert": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "errorHandling": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["graceful-degradation", "fail-safe", "fail-open"],
+          "default": "graceful-degradation"
+        },
+        "fallbackChain": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["ai-reviewer", "self-critique", "human-prompt"]
+        },
+        "failSafeForCritical": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    }
+  },
+  "definitions": {
+    "thresholdConfig": {
+      "type": "object",
+      "properties": {
+        "autoApprove": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1.01,
+          "description": "Confidence >= this value triggers auto-approve"
+        },
+        "aiReview": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Confidence >= this value triggers AI review"
+        },
+        "humanReview": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Confidence >= this value triggers human review (lower bound)"
+        }
+      },
+      "required": ["autoApprove", "aiReview", "humanReview"]
+    }
+  }
+}
